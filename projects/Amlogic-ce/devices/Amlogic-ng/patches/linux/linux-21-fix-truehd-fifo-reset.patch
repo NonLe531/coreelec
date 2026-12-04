@@ -1,7 +1,7 @@
 diff --git a/sound/soc/amlogic/meson/spdif_dai.c b/sound/soc/amlogic/meson/spdif_dai.c
 --- a/sound/soc/amlogic/meson/spdif_dai.c
 +++ b/sound/soc/amlogic/meson/spdif_dai.c
-@@ -436,2 +436,4 @@
+@@ -436,3 +436,5 @@
 -		else
 -			aout_notifier_call_chain(AOUT_EVENT_RAWDATA_MAT_MLP,
 -			&aud_param);
