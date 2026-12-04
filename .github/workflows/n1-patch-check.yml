@@ -1,0 +1,52 @@
+name: N1 kernel patch validation
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - n1-20.5
+    paths:
+      - 'projects/Amlogic-ce/devices/Amlogic-ng/patches/linux/linux-20-fix-hdr-video-mute.patch'
+      - 'projects/Amlogic-ce/devices/Amlogic-ng/patches/linux/linux-21-fix-truehd-fifo-reset.patch'
+      - '.github/workflows/n1-patch-check.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout CoreELEC source
+        uses: actions/checkout@v4
+
+      - name: Install validation tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y git curl python3 build-essential
+
+      - name: Fetch exact N1 kernel source
+        env:
+          KERNEL_SHA: 3a70a995ae0b5ab3c26d9b895fb783e26fdc05de
+        run: |
+          set -euxo pipefail
+          mkdir -p "$RUNNER_TEMP/kernel"
+          curl -fL --retry 3 "https://github.com/CoreELEC/linux-amlogic/archive/${KERNEL_SHA}.tar.gz" -o "$RUNNER_TEMP/kernel.tar.gz"
+          tar -xzf "$RUNNER_TEMP/kernel.tar.gz" --strip-components=1 -C "$RUNNER_TEMP/kernel"
+          echo "KERNEL_DIR=$RUNNER_TEMP/kernel" >> "$GITHUB_ENV"
+
+      - name: Check and apply both N1 patches
+        run: |
+          set -euxo pipefail
+          cd "$KERNEL_DIR"
+          git apply --check "$GITHUB_WORKSPACE/projects/Amlogic-ce/devices/Amlogic-ng/patches/linux/linux-20-fix-hdr-video-mute.patch"
+          git apply --check "$GITHUB_WORKSPACE/projects/Amlogic-ce/devices/Amlogic-ng/patches/linux/linux-21-fix-truehd-fifo-reset.patch"
+          git apply "$GITHUB_WORKSPACE/projects/Amlogic-ce/devices/Amlogic-ng/patches/linux/linux-20-fix-hdr-video-mute.patch"
+          git apply "$GITHUB_WORKSPACE/projects/Amlogic-ce/devices/Amlogic-ng/patches/linux/linux-21-fix-truehd-fifo-reset.patch"
+
+      - name: Run HDMI mute regression tests
+        run: |
+          set -euxo pipefail
+          curl -fL --retry 3 "https://raw.githubusercontent.com/pannal/linux-amlogic/26d3fd309c7621033963b865ac5fd97571391ec6/tools/testing/test-hdmitx-video-mute.py" -o "$RUNNER_TEMP/test-hdmitx-video-mute.py"
+          python3 "$RUNNER_TEMP/test-hdmitx-video-mute.py" --root "$KERNEL_DIR" --negative-controls
