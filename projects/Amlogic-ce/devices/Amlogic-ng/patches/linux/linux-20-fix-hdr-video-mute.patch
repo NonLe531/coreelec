@@ -165,15 +165,14 @@ diff --git a/drivers/amlogic/media/vout/hdmitx/hdmi_tx_20/hw/hdmi_tx_hw.c b/driv
  		break;
  	case CONF_CLR_AVI_PACKET:
  		hdmitx_wr_reg(HDMITX_DWC_FC_AVIVID, 0);
-diff --git a/drivers/amlogic/media/vout/hdmitx/hdmi_tx_20/hw/tvenc_conf.h b/drivers/amlogic/media/vout/hdmitx/hdmi_tx_20/hw/tvenc_conf.h
---- a/drivers/amlogic/media/vout/hdmitx/hdmi_tx_20/hw/tvenc_conf.h
-+++ b/drivers/amlogic/media/vout/hdmitx/hdmi_tx_20/hw/tvenc_conf.h
-@@ -19,4 +19,5 @@
- 
- 
- void set_vmode_enc_hw(struct hdmitx_dev *hdev);
+diff --git a/drivers/amlogic/media/vout/hdmitx/hdmi_tx_20/hw/hdmi_tx_hw.c b/drivers/amlogic/media/vout/hdmitx/hdmi_tx_20/hw/hdmi_tx_hw.c
+--- a/drivers/amlogic/media/vout/hdmitx/hdmi_tx_20/hw/hdmi_tx_hw.c
++++ b/drivers/amlogic/media/vout/hdmitx/hdmi_tx_20/hw/hdmi_tx_hw.c
+@@ -45,3 +45,4 @@
+ #include "hdmi_tx_reg.h"
+ #include "tvenc_conf.h"
 +void hdmitx_set_video_mute(struct hdmitx_dev *hdev, unsigned int op);
- 
+ #include "common.h"
 diff --git a/drivers/amlogic/media/vout/hdmitx/hdmi_tx_20/hdmi_tx_video_mute.h b/drivers/amlogic/media/vout/hdmitx/hdmi_tx_20/hdmi_tx_video_mute.h
 new file mode 100644
 --- /dev/null
