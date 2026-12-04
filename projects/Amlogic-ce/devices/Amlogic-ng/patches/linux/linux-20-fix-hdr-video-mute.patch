@@ -120,6 +120,33 @@ diff --git a/drivers/amlogic/media/vout/hdmitx/hdmi_tx_20/hw/enc_cfg_hw.c b/driv
 diff --git a/drivers/amlogic/media/vout/hdmitx/hdmi_tx_20/hw/hdmi_tx_hw.c b/drivers/amlogic/media/vout/hdmitx/hdmi_tx_20/hw/hdmi_tx_hw.c
 --- a/drivers/amlogic/media/vout/hdmitx/hdmi_tx_20/hw/hdmi_tx_hw.c
 +++ b/drivers/amlogic/media/vout/hdmitx/hdmi_tx_20/hw/hdmi_tx_hw.c
+@@ -726,12 +726,13 @@
+-static irqreturn_t vsync_intr_handler(int irq, void *dev)
+-{
+-	struct hdmitx_dev *hdev = (struct hdmitx_dev *)dev;
+-
+-	if (hdev->vid_mute_op != VIDEO_NONE_OP) {
+-		hdev->hwop.cntlconfig(hdev,
+-			CONF_VIDEO_MUTE_OP, hdev->vid_mute_op);
+-		hdev->vid_mute_op = VIDEO_NONE_OP;
+-	}
+-
+-	return IRQ_HANDLED;
+-}
++static irqreturn_t vsync_intr_handler(int irq, void *dev)
++{
++	struct hdmitx_dev *hdev = (struct hdmitx_dev *)dev;
++
++	/* Consume before applying: a concurrent new request may queue another
++	 * mute while cntlconfig runs. Clearing afterwards would erase that request. */
++	unsigned char mute_op = xchg(&hdev->vid_mute_op, VIDEO_NONE_OP);
++
++	if (mute_op != VIDEO_NONE_OP)
++		hdev->hwop.cntlconfig(hdev, CONF_VIDEO_MUTE_OP, mute_op);
++
++	return IRQ_HANDLED;
++}
+
 @@ -4153,17 +4172,3 @@
 -	case CONF_VIDEO_MUTE_OP:
 -		if (argv == VIDEO_MUTE) {
