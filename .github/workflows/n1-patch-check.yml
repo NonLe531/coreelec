@@ -10,6 +10,7 @@ on:
       - 'projects/Amlogic-ce/devices/Amlogic-ng/patches/linux/linux-21-fix-truehd-fifo-reset.patch'
       - 'packages/addons/addon-depends/jre-depends/apache-ant/package.mk'
       - 'packages/devel/configtools/package.mk'
+      - 'packages/security/nss/package.mk'
       - 'distributions/CoreELEC/options'
       - '.github/workflows/n1-patch-check.yml'
 
