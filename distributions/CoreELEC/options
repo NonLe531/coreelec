@@ -42,7 +42,7 @@
   HARDENING_SUPPORT="no"
 
 # Default supported get handlers (archive, git, file etc.)
-  GET_HANDLER_SUPPORT="archive"
+  GET_HANDLER_SUPPORT="archive git"
 
 # use local ccache on build host, if available, for early package
 # builds before ccache has been built
@@ -186,8 +186,8 @@
 # Testpackages for development (yes / no)
   TESTING="no"
 
-# Configure debug groups (space delimited key=value pairs, with each value comma-delimited) and default group when DEBUG=yes
-# Use ! or - prefix to prevent a dependent package from being built with debug. Add + suffix to build dependenencies with debug.
+# Configure debug groups (space delimited key=value pairs, each value comma-delimited)
+# Use ! or - prefix to prevent a dependent package from being built with debug.
   DEBUG_GROUPS="kodi+=kodi+,kodi-platform+,p8-platform+,!mesa"
   DEBUG_GROUP_YES="kodi+"
 
