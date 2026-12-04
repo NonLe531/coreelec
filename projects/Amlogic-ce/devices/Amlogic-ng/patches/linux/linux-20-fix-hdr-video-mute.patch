@@ -41,8 +41,8 @@ diff --git a/drivers/amlogic/media/vout/hdmitx/hdmi_tx_20/hdmi_tx_main.c b/drive
  EXPORT_SYMBOL(hdmitx_video_mute_op);
  
  /*
-@@ -2941,28 +2933,13 @@
- 	return hdev->aud_output_ch & 0xf;
+@@ -2951,28 +2943,13 @@
+ 	return pos;
  }
  
 -static ssize_t store_vid_mute(struct device *dev,
@@ -74,9 +74,9 @@ diff --git a/drivers/amlogic/media/vout/hdmitx/hdmi_tx_20/hdmi_tx_main.c b/drive
 +		hdmitx_update_video_mute(&hdmitx_device, true, buf[0] == '1', true);
 +	return count;
 +}
- 			atomic_dec(&kref_video_mute);
- 			if (atomic_sub_and_test(0, &kref_video_mute))
- 				hdmitx_video_mute_op(1);
+ 
+ static ssize_t store_debug(struct device *dev,
+ 	struct device_attribute *attr, const char *buf, size_t count)
 diff --git a/drivers/amlogic/media/vout/hdmitx/hdmi_tx_20/hw/enc_cfg_hw.c b/drivers/amlogic/media/vout/hdmitx/hdmi_tx_20/hw/enc_cfg_hw.c
 --- a/drivers/amlogic/media/vout/hdmitx/hdmi_tx_20/hw/enc_cfg_hw.c
 +++ b/drivers/amlogic/media/vout/hdmitx/hdmi_tx_20/hw/enc_cfg_hw.c
@@ -92,22 +92,22 @@ diff --git a/drivers/amlogic/media/vout/hdmitx/hdmi_tx_20/hw/enc_cfg_hw.c b/driv
  #include <linux/slab.h>
  #include <linux/uaccess.h>
  #include <linux/delay.h>
-@@ -40,8 +41,9 @@
+@@ -38,8 +39,9 @@
+ #include <linux/amlogic/media/vout/hdmi_tx/hdmi_info_global.h>
+ #include <linux/amlogic/media/vout/hdmi_tx/hdmi_tx_module.h>
  #include "common.h"
- #include "mach_reg.h"
- 
 -#include "mach_reg.h"
 -
 +#include "mach_reg.h"
 +#include "tvenc_conf.h"
 +
- static const struct reg_s tvregs_720p[] = {
- 	{P_ENCP_VIDEO_EN, 0},
- 	{P_ENCI_VIDEO_EN, 0},
-@@ -1740,10 +1742,53 @@
+ #define MREG_END_MARKER 0xFFFF
  
- static inline void setreg(const struct reg_s *r)
- {
+ static const struct reg_s tvregs_720p[] = {
+@@ -1738,10 +1740,53 @@
+ 	{HDMI_1280x720p50_16x9, tvregs_3dfp_720p50},
+ };
+ 
 -static inline void setreg(const struct reg_s *r)
 -{
 -	hd_write_reg(r->reg, r->val);
@@ -159,9 +159,9 @@ diff --git a/drivers/amlogic/media/vout/hdmitx/hdmi_tx_20/hw/enc_cfg_hw.c b/driv
 +	hd_write_reg(r->reg, value);
 +	spin_unlock_irqrestore(&video_mute_lock, flags);
 +}
+ 
+ static const struct reg_s *tvregs_setting_mode(struct hdmitx_dev *hdev)
  {
- 	int i = 0;
- 	enum hdmi_vic vic = hdev->cur_video_param->VIC;
 diff --git a/drivers/amlogic/media/vout/hdmitx/hdmi_tx_20/hw/hdmi_tx_hw.c b/drivers/amlogic/media/vout/hdmitx/hdmi_tx_20/hw/hdmi_tx_hw.c
 --- a/drivers/amlogic/media/vout/hdmitx/hdmi_tx_20/hw/hdmi_tx_hw.c
 +++ b/drivers/amlogic/media/vout/hdmitx/hdmi_tx_20/hw/hdmi_tx_hw.c
