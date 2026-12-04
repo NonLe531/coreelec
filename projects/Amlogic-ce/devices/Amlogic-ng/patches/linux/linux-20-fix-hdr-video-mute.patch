@@ -10,6 +10,7 @@ diff --git a/drivers/amlogic/media/vout/hdmitx/hdmi_tx_20/hdmi_tx_main.c b/drive
 -{
 -	if (hdmitx_device.hdmi_init != 1)
 -		return;
+-
 -	if (flag == 0) {
 -		/* hdmitx_device.hwop.cntlconfig(&hdmitx_device, */
 -			/* CONF_VIDEO_MUTE_OP, VIDEO_MUTE); */
@@ -31,6 +32,7 @@ diff --git a/drivers/amlogic/media/vout/hdmitx/hdmi_tx_20/hdmi_tx_main.c b/drive
 -	struct device_attribute *attr, const char *buf, size_t count)
 -{
 -	atomic_t kref_video_mute = hdmitx_device.kref_video_mute;
+-
 -	if (buf[0] == '1') {
 -		atomic_inc(&kref_video_mute);
 -		if (atomic_read(&kref_video_mute) == 1)
@@ -43,7 +45,9 @@ diff --git a/drivers/amlogic/media/vout/hdmitx/hdmi_tx_20/hdmi_tx_main.c b/drive
 -				hdmitx_video_mute_op(1);
 -		}
 -	}
+-
 -	hdmitx_device.kref_video_mute = kref_video_mute;
+-
 -	return count;
 -}
 +static ssize_t store_vid_mute(struct device *dev,
@@ -72,9 +76,11 @@ diff --git a/drivers/amlogic/media/vout/hdmitx/hdmi_tx_20/hw/enc_cfg_hw.c b/driv
 +/* Serialize the mode-register selector with the video-mute register batch. */
 +static DEFINE_SPINLOCK(video_mute_lock);
 +static bool video_mute_applied;
++
 +void hdmitx_set_video_mute(struct hdmitx_dev *hdev, unsigned int op)
 +{
 +	unsigned long flags;
++
 +	if (op != VIDEO_MUTE && op != VIDEO_UNMUTE)
 +		return;
 +	spin_lock_irqsave(&video_mute_lock, flags);
@@ -94,10 +100,12 @@ diff --git a/drivers/amlogic/media/vout/hdmitx/hdmi_tx_20/hw/enc_cfg_hw.c b/driv
 +	video_mute_applied = op == VIDEO_MUTE;
 +	spin_unlock_irqrestore(&video_mute_lock, flags);
 +}
++
 +static inline void setreg(const struct reg_s *r)
 +{
 +	unsigned long flags;
 +	unsigned int value;
++
 +	if (r->reg != P_ENCP_VIDEO_MODE_ADV) {
 +		hd_write_reg(r->reg, r->val);
 +		return;
