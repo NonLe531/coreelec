@@ -1,18 +1,26 @@
 diff --git a/drivers/amlogic/media/vout/hdmitx/hdmi_tx_20/hdmi_tx_main.c b/drivers/amlogic/media/vout/hdmitx/hdmi_tx_20/hdmi_tx_main.c
 --- a/drivers/amlogic/media/vout/hdmitx/hdmi_tx_20/hdmi_tx_main.c
 +++ b/drivers/amlogic/media/vout/hdmitx/hdmi_tx_20/hdmi_tx_main.c
-@@ -60,6 +60,7 @@
+@@ -55,8 +55,9 @@
+ #endif
  #include <linux/amlogic/media/vout/hdmi_tx/hdmi_info_global.h>
  #include <linux/amlogic/media/vout/hdmi_tx/hdmi_tx_ddc.h>
- #include <linux/amlogic/media/vout/hdmi_tx/hdmi_tx_module.h>
+-#include <linux/amlogic/media/vout/hdmi_tx/hdmi_tx_module.h>
+-
++#include <linux/amlogic/media/vout/hdmi_tx/hdmi_tx_module.h>
 +#include "hdmi_tx_video_mute.h"
- #include <linux/amlogic/media/vout/hdmi_tx/hdmi_config.h>
++
  #include <linux/amlogic/media/vout/hdmi_tx/hdmi_tx_notify.h>
  #include <linux/amlogic/media/vout/hdmi_tx/hdmi_tx_ext.h>
-@@ -1602,16 +1603,7 @@ void hdmitx_video_mute_op(unsigned int flag)
- {
- 	if (hdmitx_device.hdmi_init != 1)
- 		return;
+ #include "hw/tvenc_conf.h"
+@@ -1518,21 +1519,12 @@
+ }
+ EXPORT_SYMBOL(hdmitx_audio_mute_op);
+ 
+-void hdmitx_video_mute_op(unsigned int flag)
+-{
+-	if (hdmitx_device.hdmi_init != 1)
+-		return;
 -
 -	if (flag == 0) {
 -		/* hdmitx_device.hwop.cntlconfig(&hdmitx_device, */
@@ -23,12 +31,23 @@ diff --git a/drivers/amlogic/media/vout/hdmitx/hdmi_tx_20/hdmi_tx_main.c b/drive
 -			/* CONF_VIDEO_MUTE_OP, VIDEO_UNMUTE); */
 -		hdmitx_device.vid_mute_op = VIDEO_UNMUTE;
 -	}
+-}
++void hdmitx_video_mute_op(unsigned int flag)
++{
++	if (hdmitx_device.hdmi_init != 1)
++		return;
 +	hdmitx_update_video_mute(&hdmitx_device, false, flag == 0, true);
- }
++}
  EXPORT_SYMBOL(hdmitx_video_mute_op);
-@@ -3170,24 +3162,11 @@ static ssize_t store_vid_mute(struct device *dev,
- 	struct device_attribute *attr, const char *buf, size_t count)
- {
+ 
+ /*
+@@ -2941,28 +2933,13 @@
+ 	return hdev->aud_output_ch & 0xf;
+ }
+ 
+-static ssize_t store_vid_mute(struct device *dev,
+-	struct device_attribute *attr, const char *buf, size_t count)
+-{
 -	atomic_t kref_video_mute = hdmitx_device.kref_video_mute;
 -
 -	if (buf[0] == '1') {
@@ -46,10 +65,146 @@ diff --git a/drivers/amlogic/media/vout/hdmitx/hdmi_tx_20/hdmi_tx_main.c b/drive
 -
 -	hdmitx_device.kref_video_mute = kref_video_mute;
 -
+-	return count;
+-}
++static ssize_t store_vid_mute(struct device *dev,
++	struct device_attribute *attr, const char *buf, size_t count)
++{
 +	if (count && (buf[0] == '1' || buf[0] == '0'))
 +		hdmitx_update_video_mute(&hdmitx_device, true, buf[0] == '1', true);
- 	return count;
- }
++	return count;
++}
+ 			atomic_dec(&kref_video_mute);
+ 			if (atomic_sub_and_test(0, &kref_video_mute))
+ 				hdmitx_video_mute_op(1);
+diff --git a/drivers/amlogic/media/vout/hdmitx/hdmi_tx_20/hw/enc_cfg_hw.c b/drivers/amlogic/media/vout/hdmitx/hdmi_tx_20/hw/enc_cfg_hw.c
+--- a/drivers/amlogic/media/vout/hdmitx/hdmi_tx_20/hw/enc_cfg_hw.c
++++ b/drivers/amlogic/media/vout/hdmitx/hdmi_tx_20/hw/enc_cfg_hw.c
+@@ -27,8 +27,9 @@
+ #include <linux/mm.h>
+ #include <linux/major.h>
+ #include <linux/platform_device.h>
+-#include <linux/mutex.h>
+-
++#include <linux/mutex.h>
++#include <linux/spinlock.h>
++
+ #include <linux/slab.h>
+ #include <linux/uaccess.h>
+ #include <linux/delay.h>
+@@ -40,8 +41,9 @@
+ #include "common.h"
+ #include "mach_reg.h"
+ 
+-#include "mach_reg.h"
+-
++#include "mach_reg.h"
++#include "tvenc_conf.h"
++
+ static const struct reg_s tvregs_720p[] = {
+ 	{P_ENCP_VIDEO_EN, 0},
+ 	{P_ENCI_VIDEO_EN, 0},
+@@ -1740,10 +1742,53 @@
+ 
+ static inline void setreg(const struct reg_s *r)
+ {
+-static inline void setreg(const struct reg_s *r)
+-{
+-	hd_write_reg(r->reg, r->val);
+-}
++/* Only the selector write and mute register batch share this IRQ-safe lock.
++ * Never hold it over a full modeset, clock programming or sleeps. */
++static DEFINE_SPINLOCK(video_mute_lock);
++static bool video_mute_applied;
++
++void hdmitx_set_video_mute(struct hdmitx_dev *hdev, unsigned int op)
++{
++	unsigned long flags;
++
++	if (op != VIDEO_MUTE && op != VIDEO_UNMUTE)
++		return;
++	spin_lock_irqsave(&video_mute_lock, flags);
++	if (op == VIDEO_MUTE) {
++		if (hdev->chip_type < MESON_CPU_ID_SC2)
++			hd_set_reg_bits(P_HHI_GCLK_OTHER, 1, 3, 1);
++		hd_set_reg_bits(P_ENCP_VIDEO_MODE_ADV, 0, 3, 1);
++		hd_write_reg(P_VENC_VIDEO_TST_EN, 1);
++		hd_write_reg(P_VENC_VIDEO_TST_MDSEL, 0);
++		hd_write_reg(P_VENC_VIDEO_TST_Y, 0x0);
++		hd_write_reg(P_VENC_VIDEO_TST_CB, 0x200);
++		hd_write_reg(P_VENC_VIDEO_TST_CR, 0x200);
++	} else {
++		hd_set_reg_bits(P_ENCP_VIDEO_MODE_ADV, 1, 3, 1);
++		hd_write_reg(P_VENC_VIDEO_TST_EN, 0);
++	}
++	video_mute_applied = op == VIDEO_MUTE;
++	spin_unlock_irqrestore(&video_mute_lock, flags);
++}
++
++static inline void setreg(const struct reg_s *r)
++{
++	unsigned long flags;
++	unsigned int value;
++
++	if (r->reg != P_ENCP_VIDEO_MODE_ADV) {
++		hd_write_reg(r->reg, r->val);
++		return;
++	}
++	/* Preserve black in the table write itself, not after briefly selecting
++	 * normal video. A concurrent unmute must not be undone by a stale read. */
++	spin_lock_irqsave(&video_mute_lock, flags);
++	value = r->val;
++	if (video_mute_applied)
++		value &= ~(1U << 3);
++	hd_write_reg(r->reg, value);
++	spin_unlock_irqrestore(&video_mute_lock, flags);
++}
+ {
+ 	int i = 0;
+ 	enum hdmi_vic vic = hdev->cur_video_param->VIC;
+diff --git a/drivers/amlogic/media/vout/hdmitx/hdmi_tx_20/hw/hdmi_tx_hw.c b/drivers/amlogic/media/vout/hdmitx/hdmi_tx_20/hw/hdmi_tx_hw.c
+--- a/drivers/amlogic/media/vout/hdmitx/hdmi_tx_20/hw/hdmi_tx_hw.c
++++ b/drivers/amlogic/media/vout/hdmitx/hdmi_tx_20/hw/hdmi_tx_hw.c
+@@ -4150,23 +4150,9 @@
+ 	case CONF_AUDIO_MUTE_OP:
+ 		audio_mute_op(argv == AUDIO_MUTE ? 0 : 1);
+ 		break;
+-case CONF_VIDEO_MUTE_OP:
+-		if (argv == VIDEO_MUTE) {
+-			if (hdev->chip_type < MESON_CPU_ID_SC2)
+-				hd_set_reg_bits(P_HHI_GCLK_OTHER, 1, 3, 1);
+-			hd_set_reg_bits(P_ENCP_VIDEO_MODE_ADV, 0, 3, 1);
+-			hd_write_reg(P_VENC_VIDEO_TST_EN, 1);
+-			hd_write_reg(P_VENC_VIDEO_TST_MDSEL, 0);
+-			/*_Y/CB/CR, 10bits Unsigned/Signed/Signed */
+-			hd_write_reg(P_VENC_VIDEO_TST_Y, 0x0);
+-			hd_write_reg(P_VENC_VIDEO_TST_CB, 0x200);
+-			hd_write_reg(P_VENC_VIDEO_TST_CR, 0x200);
+-		}
+-		if (argv == VIDEO_UNMUTE) {
+-			hd_set_reg_bits(P_ENCP_VIDEO_MODE_ADV, 1, 3, 1);
+-			hd_write_reg(P_VENC_VIDEO_TST_EN, 0);
+-		}
+-		break;
++case CONF_VIDEO_MUTE_OP:
++		hdmitx_set_video_mute(hdev, argv);
++		break;
+ 	case CONF_CLR_AVI_PACKET:
+ 		hdmitx_wr_reg(HDMITX_DWC_FC_AVIVID, 0);
+ 		if (hdmitx_rd_reg(HDMITX_DWC_FC_VSDPAYLOAD0) == 0x20)
+diff --git a/drivers/amlogic/media/vout/hdmitx/hdmi_tx_20/hw/tvenc_conf.h b/drivers/amlogic/media/vout/hdmitx/hdmi_tx_20/hw/tvenc_conf.h
+--- a/drivers/amlogic/media/vout/hdmitx/hdmi_tx_20/hw/tvenc_conf.h
++++ b/drivers/amlogic/media/vout/hdmitx/hdmi_tx_20/hw/tvenc_conf.h
+@@ -18,5 +18,7 @@
+ #include <linux/amlogic/media/vout/hdmi_tx/hdmi_tx_module.h>
+ 
+ 
+-void set_vmode_enc_hw(struct hdmitx_dev *hdev);
+-
++void set_vmode_enc_hw(struct hdmitx_dev *hdev);
++
++void hdmitx_set_video_mute(struct hdmitx_dev *hdev, unsigned int op);
++
 diff --git a/drivers/amlogic/media/vout/hdmitx/hdmi_tx_20/hdmi_tx_video_mute.h b/drivers/amlogic/media/vout/hdmitx/hdmi_tx_20/hdmi_tx_video_mute.h
 new file mode 100644
 --- /dev/null
@@ -92,107 +247,3 @@ new file mode 100644
 +	spin_unlock_irqrestore(&video_mute_request_lock, flags);
 +}
 +#endif
-diff --git a/drivers/amlogic/media/vout/hdmitx/hdmi_tx_20/hw/enc_cfg_hw.c b/drivers/amlogic/media/vout/hdmitx/hdmi_tx_20/hw/enc_cfg_hw.c
---- a/drivers/amlogic/media/vout/hdmitx/hdmi_tx_20/hw/enc_cfg_hw.c
-+++ b/drivers/amlogic/media/vout/hdmitx/hdmi_tx_20/hw/enc_cfg_hw.c
-@@ -28,6 +28,7 @@
- #include <linux/major.h>
- #include <linux/platform_device.h>
- #include <linux/mutex.h>
-+#include <linux/spinlock.h>
- #include <linux/cdev.h>
- #include <linux/slab.h>
- #include <linux/uaccess.h>
-@@ -39,6 +40,7 @@
- #include <linux/amlogic/media/vout/hdmi_tx/hdmi_tx_module.h>
- #include "common.h"
- #include "mach_reg.h"
-+#include "tvenc_conf.h"
- 
- #define MREG_END_MARKER 0xFFFF
-@@ -1738,9 +1740,52 @@ static struct vic_tvregs_set tvregsTab_3dfp[] = {
- 	{HDMI_1280x720p50_16x9, tvregs_3dfp_720p50},
- };
- 
-+/* Only the selector write and mute register batch share this IRQ-safe lock.
-+ * Never hold it over a full modeset, clock programming or sleeps. */
-+static DEFINE_SPINLOCK(video_mute_lock);
-+static bool video_mute_applied;
-+
-+void hdmitx_set_video_mute(struct hdmitx_dev *hdev, unsigned int op)
-+{
-+	unsigned long flags;
-+
-+	if (op != VIDEO_MUTE && op != VIDEO_UNMUTE)
-+		return;
-+	spin_lock_irqsave(&video_mute_lock, flags);
-+	if (op == VIDEO_MUTE) {
-+		if (hdev->chip_type < MESON_CPU_ID_SC2)
-+			hd_set_reg_bits(P_HHI_GCLK_OTHER, 1, 3, 1);
-+		hd_set_reg_bits(P_ENCP_VIDEO_MODE_ADV, 0, 3, 1);
-+		hd_write_reg(P_VENC_VIDEO_TST_EN, 1);
-+		hd_write_reg(P_VENC_VIDEO_TST_MDSEL, 0);
-+		hd_write_reg(P_VENC_VIDEO_TST_Y, 0x0);
-+		hd_write_reg(P_VENC_VIDEO_TST_CB, 0x200);
-+		hd_write_reg(P_VENC_VIDEO_TST_CR, 0x200);
-+	} else {
-+		hd_set_reg_bits(P_ENCP_VIDEO_MODE_ADV, 1, 3, 1);
-+		hd_write_reg(P_VENC_VIDEO_TST_EN, 0);
-+	}
-+	video_mute_applied = op == VIDEO_MUTE;
-+	spin_unlock_irqrestore(&video_mute_lock, flags);
-+}
-+
- static inline void setreg(const struct reg_s *r)
- {
--	hd_write_reg(r->reg, r->val);
-+	unsigned long flags;
-+	unsigned int value;
-+
-+	if (r->reg != P_ENCP_VIDEO_MODE_ADV) {
-+		hd_write_reg(r->reg, r->val);
-+		return;
-+	}
-+	/* Preserve black in the table write itself, not after briefly selecting
-+	 * normal video. A concurrent unmute must not be undone by a stale read. */
-+	spin_lock_irqsave(&video_mute_lock, flags);
-+	value = r->val;
-+	if (video_mute_applied)
-+		value &= ~(1U << 3);
-+	hd_write_reg(r->reg, value);
-+	spin_unlock_irqrestore(&video_mute_lock, flags);
- }
-diff --git a/drivers/amlogic/media/vout/hdmitx/hdmi_tx_20/hw/hdmi_tx_hw.c b/drivers/amlogic/media/vout/hdmitx/hdmi_tx_20/hw/hdmi_tx_hw.c
---- a/drivers/amlogic/media/vout/hdmitx/hdmi_tx_20/hw/hdmi_tx_hw.c
-+++ b/drivers/amlogic/media/vout/hdmitx/hdmi_tx_20/hw/hdmi_tx_hw.c
-@@ -4179,21 +4179,7 @@ static int hdmitx_cntl_config(struct hdmitx_dev *hdev, unsigned int cmd,
- 		audio_mute_op(argv == AUDIO_MUTE ? 0 : 1);
- 		break;
- 	case CONF_VIDEO_MUTE_OP:
--		if (argv == VIDEO_MUTE) {
--			if (hdev->chip_type < MESON_CPU_ID_SC2)
--				hd_set_reg_bits(P_HHI_GCLK_OTHER, 1, 3, 1);
--			hd_set_reg_bits(P_ENCP_VIDEO_MODE_ADV, 0, 3, 1);
--			hd_write_reg(P_VENC_VIDEO_TST_EN, 1);
--			hd_write_reg(P_VENC_VIDEO_TST_MDSEL, 0);
--			/*_Y/CB/CR, 10bits Unsigned/Signed/Signed */
--			hd_write_reg(P_VENC_VIDEO_TST_Y, 0x0);
--			hd_write_reg(P_VENC_VIDEO_TST_CB, 0x200);
--			hd_write_reg(P_VENC_VIDEO_TST_CR, 0x200);
--		}
--		if (argv == VIDEO_UNMUTE) {
--			hd_set_reg_bits(P_ENCP_VIDEO_MODE_ADV, 1, 3, 1);
--			hd_write_reg(P_VENC_VIDEO_TST_EN, 0);
--		}
-+		hdmitx_set_video_mute(hdev, argv);
- 		break;
- 	case CONF_CLR_AVI_PACKET:
- 		hdmitx_wr_reg(HDMITX_DWC_FC_AVIVID, 0);
-diff --git a/drivers/amlogic/media/vout/hdmitx/hdmi_tx_20/hw/tvenc_conf.h b/drivers/amlogic/media/vout/hdmitx/hdmi_tx_20/hw/tvenc_conf.h
---- a/drivers/amlogic/media/vout/hdmitx/hdmi_tx_20/hw/tvenc_conf.h
-+++ b/drivers/amlogic/media/vout/hdmitx/hdmi_tx_20/hw/tvenc_conf.h
-@@ -19,3 +19,5 @@
- 
- void set_vmode_enc_hw(struct hdmitx_dev *hdev);
-+
-+void hdmitx_set_video_mute(struct hdmitx_dev *hdev, unsigned int op);
