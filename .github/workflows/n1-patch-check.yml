@@ -67,7 +67,7 @@ jobs:
         run: |
           set -euxo pipefail
           sudo apt-get update
-          sudo apt-get install -y build-essential git python3 gcc g++ make curl wget xz-utils ccache bc bison flex unzip zip rsync libncurses-dev libssl-dev
+          sudo apt-get install -y build-essential git python3 gcc g++ make curl wget xz-utils ccache bc bison flex unzip zip rsync libncurses-dev libssl-dev xfonts-utils libparse-yapp-perl gperf xsltproc libxml-parser-perl patchutils lzop
           df -h
 
       - name: Expand runner disk for CoreELEC build
