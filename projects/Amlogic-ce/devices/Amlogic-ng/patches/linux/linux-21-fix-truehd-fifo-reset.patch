@@ -1,7 +1,10 @@
 diff --git a/sound/soc/amlogic/meson/spdif_dai.c b/sound/soc/amlogic/meson/spdif_dai.c
 --- a/sound/soc/amlogic/meson/spdif_dai.c
 +++ b/sound/soc/amlogic/meson/spdif_dai.c
-@@ -436,3 +436,5 @@
+@@ -433,7 +433,9 @@
+ 			aout_notifier_call_chain(AOUT_EVENT_RAWDATA_DTS_HD_MA,
+ 			&aud_param);
+ 		}
 -		else
 -			aout_notifier_call_chain(AOUT_EVENT_RAWDATA_MAT_MLP,
 -			&aud_param);
@@ -10,3 +13,4 @@ diff --git a/sound/soc/amlogic/meson/spdif_dai.c b/sound/soc/amlogic/meson/spdif
 +			aout_notifier_call_chain(AOUT_EVENT_RAWDATA_MAT_MLP,
 +			&aud_param);
 +		}
+ 	} else {
