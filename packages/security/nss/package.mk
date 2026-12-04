@@ -27,7 +27,7 @@ make_host() {
      USE_SYSTEM_ZLIB=1 ZLIB_LIBS="-lz -L${TOOLCHAIN}/lib" \
      SKIP_SHLIBSIGN=1 \
      NSS_TESTS="dummy" \
-     CC=${CC} LDFLAGS="${LDFLAGS} -L${TOOLCHAIN}/lib" \
+     CC="${CC} -Wno-error=enum-int-mismatch" LDFLAGS="${LDFLAGS} -L${TOOLCHAIN}/lib" \
      V=1
 }
 
@@ -63,7 +63,7 @@ make_target() {
      NSS_TESTS="dummy" \
      NSINSTALL=${TOOLCHAIN}/bin/nsinstall \
      CPU_ARCH_TAG=${TARGET_ARCH} \
-     CC=${CC} \
+     CC="${CC} -Wno-error=enum-int-mismatch" \
      LDFLAGS="${LDFLAGS} -L${SYSROOT_PREFIX}/usr/lib" \
      V=1
 }
