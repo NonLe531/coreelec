@@ -52,6 +52,10 @@ jobs:
         run: |
           set -euxo pipefail
           curl -fL --retry 3 "https://raw.githubusercontent.com/pannal/linux-amlogic/26d3fd309c7621033963b865ac5fd97571391ec6/tools/testing/test-hdmitx-video-mute.py" -o "$RUNNER_TEMP/test-hdmitx-video-mute.py"
+          # Phicomm N1 uses the legacy non-DRM HDMI driver, not hdmi_tx_main_drm.c.
+          # Keep the upstream production-code test and negative controls, scoped to the N1 driver.
+          sed -i "s/for main in \['hdmi_tx_main.c','hdmi_tx_main_drm.c'\]:/for main in ['hdmi_tx_main.c']:/" "$RUNNER_TEMP/test-hdmitx-video-mute.py"
+          grep -q "for main in \['hdmi_tx_main.c'\]:" "$RUNNER_TEMP/test-hdmitx-video-mute.py"
           python3 "$RUNNER_TEMP/test-hdmitx-video-mute.py" --root "$KERNEL_DIR" --negative-controls
 
   build-n1-image:
