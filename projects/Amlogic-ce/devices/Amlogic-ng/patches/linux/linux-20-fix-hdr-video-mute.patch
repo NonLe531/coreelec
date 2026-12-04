@@ -5,7 +5,7 @@ diff --git a/drivers/amlogic/media/vout/hdmitx/hdmi_tx_20/hdmi_tx_main.c b/drive
 -#include <linux/amlogic/media/vout/hdmi_tx/hdmi_tx_module.h>
 +#include <linux/amlogic/media/vout/hdmi_tx/hdmi_tx_module.h>
 +#include "hdmi_tx_video_mute.h"
-@@ -1521,14 +1522,5 @@
+@@ -1521,15 +1522,6 @@
 -void hdmitx_video_mute_op(unsigned int flag)
 -{
 -	if (hdmitx_device.hdmi_init != 1)
@@ -27,7 +27,7 @@ diff --git a/drivers/amlogic/media/vout/hdmitx/hdmi_tx_20/hdmi_tx_main.c b/drive
 +		return;
 +	hdmitx_update_video_mute(&hdmitx_device, false, flag == 0, true);
 +}
-@@ -2954,21 +2946,6 @@
+@@ -2954,22 +2946,7 @@
 -static ssize_t store_vid_mute(struct device *dev,
 -	struct device_attribute *attr, const char *buf, size_t count)
 -{
@@ -60,15 +60,15 @@ diff --git a/drivers/amlogic/media/vout/hdmitx/hdmi_tx_20/hdmi_tx_main.c b/drive
 diff --git a/drivers/amlogic/media/vout/hdmitx/hdmi_tx_20/hw/enc_cfg_hw.c b/drivers/amlogic/media/vout/hdmitx/hdmi_tx_20/hw/enc_cfg_hw.c
 --- a/drivers/amlogic/media/vout/hdmitx/hdmi_tx_20/hw/enc_cfg_hw.c
 +++ b/drivers/amlogic/media/vout/hdmitx/hdmi_tx_20/hw/enc_cfg_hw.c
-@@ -30,1 +30,2 @@
+@@ -30,1 +7,2 @@
 -#include <linux/mutex.h>
 +#include <linux/mutex.h>
 +#include <linux/spinlock.h>
-@@ -41,1 +42,2 @@
+@@ -41,1 +19,2 @@
 -#include "mach_reg.h"
 +#include "mach_reg.h"
 +#include "tvenc_conf.h"
-@@ -1741,3 +1743,43 @@
+@@ -1741,4 +1720,44 @@
 -static inline void setreg(const struct reg_s *r)
 -{
 -	hd_write_reg(r->reg, r->val);
@@ -120,7 +120,7 @@ diff --git a/drivers/amlogic/media/vout/hdmitx/hdmi_tx_20/hw/enc_cfg_hw.c b/driv
 diff --git a/drivers/amlogic/media/vout/hdmitx/hdmi_tx_20/hw/hdmi_tx_hw.c b/drivers/amlogic/media/vout/hdmitx/hdmi_tx_20/hw/hdmi_tx_hw.c
 --- a/drivers/amlogic/media/vout/hdmitx/hdmi_tx_20/hw/hdmi_tx_hw.c
 +++ b/drivers/amlogic/media/vout/hdmitx/hdmi_tx_20/hw/hdmi_tx_hw.c
-@@ -4153,16 +4153,2 @@
+@@ -4153,17 +4172,3 @@
 -	case CONF_VIDEO_MUTE_OP:
 -		if (argv == VIDEO_MUTE) {
 -			if (hdev->chip_type < MESON_CPU_ID_SC2)
@@ -144,7 +144,7 @@ diff --git a/drivers/amlogic/media/vout/hdmitx/hdmi_tx_20/hw/hdmi_tx_hw.c b/driv
 diff --git a/drivers/amlogic/media/vout/hdmitx/hdmi_tx_20/hw/tvenc_conf.h b/drivers/amlogic/media/vout/hdmitx/hdmi_tx_20/hw/tvenc_conf.h
 --- a/drivers/amlogic/media/vout/hdmitx/hdmi_tx_20/hw/tvenc_conf.h
 +++ b/drivers/amlogic/media/vout/hdmitx/hdmi_tx_20/hw/tvenc_conf.h
-@@ -21,1 +21,2 @@
+@@ -21,1 +26,2 @@
 -void set_vmode_enc_hw(struct hdmitx_dev *hdev);
 +void set_vmode_enc_hw(struct hdmitx_dev *hdev);
 +void hdmitx_set_video_mute(struct hdmitx_dev *hdev, unsigned int op);
@@ -152,7 +152,7 @@ diff --git a/drivers/amlogic/media/vout/hdmitx/hdmi_tx_20/hdmi_tx_video_mute.h b
 new file mode 100644
 --- /dev/null
 +++ b/drivers/amlogic/media/vout/hdmitx/hdmi_tx_20/hdmi_tx_video_mute.h
-@@ -0,0 +1,36 @@
+@@ -0,0 +1,35 @@
 +/* SPDX-License-Identifier: GPL-2.0 */
 +#ifndef HDMITX_VIDEO_MUTE_H
 +#define HDMITX_VIDEO_MUTE_H
