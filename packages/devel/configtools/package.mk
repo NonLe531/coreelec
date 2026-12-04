@@ -7,7 +7,6 @@ PKG_VERSION="20403c5701973a4cbd7e0b4bbeb627fcd424a0f1" # 2022-08-01
 PKG_LICENSE="GPL"
 PKG_SITE="https://git.savannah.gnu.org/cgit/config.git"
 PKG_URL="git://git.git.savannah.gnu.org/config.git"
-PKG_GIT_CLONE_DEPTH="100"
 PKG_DEPENDS_HOST=""
 PKG_LONGDESC="configtools"
 PKG_TOOLCHAIN="manual"
