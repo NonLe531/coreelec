@@ -1,18 +1,17 @@
 diff --git a/sound/soc/amlogic/meson/spdif_dai.c b/sound/soc/amlogic/meson/spdif_dai.c
 --- a/sound/soc/amlogic/meson/spdif_dai.c
 +++ b/sound/soc/amlogic/meson/spdif_dai.c
-@@ -435,10 +435,11 @@
- 		if (IEC958_mode_codec == 8)
- 		{
- 			aud_param.fifo_rst = 1;
+@@ -433,9 +433,11 @@
  			aout_notifier_call_chain(AOUT_EVENT_RAWDATA_DTS_HD_MA,
  			&aud_param);
--		}
+ 		}
 -		else
-+		} else {
+-			aout_notifier_call_chain(AOUT_EVENT_RAWDATA_MAT_MLP,
+-			&aud_param);
++		else {
 +			aud_param.fifo_rst = 1;
- 			aout_notifier_call_chain(AOUT_EVENT_RAWDATA_MAT_MLP,
- 			&aud_param);
++			aout_notifier_call_chain(AOUT_EVENT_RAWDATA_MAT_MLP,
++			&aud_param);
 +		}
  	} else {
  		aout_notifier_call_chain(AOUT_EVENT_IEC_60958_PCM, &aud_param);
