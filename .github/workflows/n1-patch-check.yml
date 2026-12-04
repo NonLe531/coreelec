@@ -40,10 +40,10 @@ jobs:
         run: |
           set -euxo pipefail
           cd "$KERNEL_DIR"
-          git apply --check "$GITHUB_WORKSPACE/projects/Amlogic-ce/devices/Amlogic-ng/patches/linux/linux-20-fix-hdr-video-mute.patch"
-          git apply --check "$GITHUB_WORKSPACE/projects/Amlogic-ce/devices/Amlogic-ng/patches/linux/linux-21-fix-truehd-fifo-reset.patch"
-          git apply "$GITHUB_WORKSPACE/projects/Amlogic-ce/devices/Amlogic-ng/patches/linux/linux-20-fix-hdr-video-mute.patch"
-          git apply "$GITHUB_WORKSPACE/projects/Amlogic-ce/devices/Amlogic-ng/patches/linux/linux-21-fix-truehd-fifo-reset.patch"
+          git apply --unidiff-zero --check "$GITHUB_WORKSPACE/projects/Amlogic-ce/devices/Amlogic-ng/patches/linux/linux-20-fix-hdr-video-mute.patch"
+          git apply --unidiff-zero --check "$GITHUB_WORKSPACE/projects/Amlogic-ce/devices/Amlogic-ng/patches/linux/linux-21-fix-truehd-fifo-reset.patch"
+          git apply --unidiff-zero "$GITHUB_WORKSPACE/projects/Amlogic-ce/devices/Amlogic-ng/patches/linux/linux-20-fix-hdr-video-mute.patch"
+          git apply --unidiff-zero "$GITHUB_WORKSPACE/projects/Amlogic-ce/devices/Amlogic-ng/patches/linux/linux-21-fix-truehd-fifo-reset.patch"
 
       - name: Run HDMI mute regression tests
         run: |
