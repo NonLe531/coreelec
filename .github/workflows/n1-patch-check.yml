@@ -8,6 +8,7 @@ on:
     paths:
       - 'projects/Amlogic-ce/devices/Amlogic-ng/patches/linux/linux-20-fix-hdr-video-mute.patch'
       - 'projects/Amlogic-ce/devices/Amlogic-ng/patches/linux/linux-21-fix-truehd-fifo-reset.patch'
+      - 'packages/addons/addon-depends/jre-depends/apache-ant/package.mk'
       - '.github/workflows/n1-patch-check.yml'
 
 permissions:
