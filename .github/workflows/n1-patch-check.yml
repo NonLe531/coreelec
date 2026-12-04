@@ -11,6 +11,7 @@ on:
       - 'packages/addons/addon-depends/jre-depends/apache-ant/package.mk'
       - 'packages/devel/configtools/package.mk'
       - 'packages/security/nss/package.mk'
+      - 'packages/sysutils/squashfs-tools/package.mk'
       - 'distributions/CoreELEC/options'
       - '.github/workflows/n1-patch-check.yml'
 
