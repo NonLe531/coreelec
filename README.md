@@ -1,24 +1,40 @@
 # CoreELEC for Phicomm N1
 
-# Upgrade
-Put the update package(CoreELEC-Amlogic-ng.arm-xxx.tar) in /storage/.update/, then reboot.
+This repository contains the community CoreELEC build for the Phicomm N1 (Amlogic S905D).
 
-# CoreELEC
+## Install an update
 
-CoreELEC is a 'Just enough OS' Linux distribution for running the award-winning [Kodi](https://kodi.tv) software on popular low-cost hardware. CoreELEC is a minor fork of [LibreELEC](https://libreelec.tv), it's built by the community for the community. [CoreELEC website](http://coreelec.org).
+1. Download the **Phicomm N1 / Amlogic-ng ARM** `.tar` update package from the successful GitHub Actions build artifact.
+2. Copy the `.tar` file to `/storage/.update/` on the running CoreELEC device.
+3. Reboot the device and allow the update to complete.
 
-**Issues & Support**
+Do not extract the update archive. Keep a backup of important settings before updating.
 
-Please report issues via the CoreELEC [Forum](https://discourse.coreelec.org).
+## Build
 
-**Donations**
+The N1 target is configured as:
 
-At this moment we do not accept Donations. We are doing this for fun not for profit.
+- Project: `Amlogic-ce`
+- Device platform: `Amlogic-ng`
+- Board: `Phicomm_N1`
+- Architecture: 32-bit ARM userspace with the Amlogic 4.9 kernel
 
-**License**
+A GitHub Actions workflow is provided at **Actions → Phicomm N1 build**. It can be started manually with **Run workflow** or automatically when commits are pushed to an `automation/**` branch. The workflow builds the release update archive using:
 
-CoreELEC original code is released under [GPLv2](https://www.gnu.org/licenses/gpl-2.0.html).
+```sh
+PROJECT=Amlogic-ce DEVICE=Amlogic-ng ARCH=arm ./scripts/image release
+```
 
-**Copyright**
+The resulting `.tar` update package and SHA-256 checksum are uploaded as a workflow artifact. A successful workflow run is required before an artifact should be treated as installable.
 
-As CoreELEC includes code from many upstream projects it includes many copyright owners. CoreELEC makes NO claim of copyright on any upstream code. Patches to upstream code have the same license as the upstream project, unless specified otherwise. For a complete copyright list please checkout the source code to examine license headers. Unless expressly stated otherwise all code submitted to the CoreELEC project (in any form) is licensed under [GPLv2](https://www.gnu.org/licenses/gpl-2.0.html). You are absolutely free to retain copyright. To retain copyright simply add a copyright header to each submitted code page. If you submit code that is not your own work it is your responsibility to place a header stating the copyright.
+## Upstream
+
+CoreELEC is a "Just enough OS" Linux distribution for running Kodi on supported hardware. It is a community fork of [LibreELEC](https://libreelec.tv).
+
+- [CoreELEC website](https://coreelec.org)
+- [CoreELEC forum](https://discourse.coreelec.org)
+- [Kodi](https://kodi.tv)
+
+## License and copyright
+
+CoreELEC original code is released under [GPLv2](https://www.gnu.org/licenses/old-licenses/gpl-2.0.html). This repository includes code from upstream projects under their respective licenses. Refer to individual source-file headers and license files for details.
