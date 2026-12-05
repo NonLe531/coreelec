@@ -1,0 +1,89 @@
+name: Phicomm N1 build
+
+on:
+  push:
+    branches:
+      - "automation/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: phicomm-n1-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 360
+    env:
+      PROJECT: Amlogic-ce
+      DEVICE: Amlogic-ng
+      ARCH: arm
+      CONCURRENCY_MAKE_LEVEL: 3
+      BUILD_WITH_DEBUG: "no"
+      CUSTOM_VERSION: "21.3-n1-hdr-audio"
+
+    steps:
+      - name: Free runner disk space
+        run: |
+          sudo rm -rf /usr/local/lib/android /opt/hostedtoolcache/CodeQL /usr/share/dotnet /usr/local/share/boost /opt/ghc
+          sudo apt-get clean
+          df -h
+
+      - name: Install CoreELEC build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential bc bzip2 diffutils gawk gcc g++ gperf gzip file \
+            patchutils lzop make patch perl rdfind sed tar unzip wget xz-utils zip zstd \
+            libncurses-dev libc6-dev libjson-perl libparse-yapp-perl libxml-parser-perl \
+            xfonts-utils xsltproc default-jre python3 git rsync curl ccache flex bison \
+            gettext libtool autoconf automake pkg-config cmake ninja-build \
+            libssl-dev libelf-dev libxml2-utils xmlstarlet uuid-dev
+          df -h
+
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Verify N1 target configuration
+        run: |
+          test -f projects/Amlogic-ce/devices/Amlogic-ng/options
+          grep -q 'SUBDEVICES="Phicomm_N1"' projects/Amlogic-ce/devices/Amlogic-ng/options
+          grep -q 'LINUX="amlogic-4.9"' projects/Amlogic-ce/devices/Amlogic-ng/options
+          grep -q 'PKG_GIT_BRANCH="amlogic-4.9-20"' projects/Amlogic-ce/packages/linux/package.mk
+
+      - name: Build N1 update package
+        shell: bash
+        run: |
+          set -o pipefail
+          PROJECT=Amlogic-ce DEVICE=Amlogic-ng ARCH=arm ./scripts/image release 2>&1 | tee build.log
+
+      - name: Verify update package
+        if: success()
+        shell: bash
+        run: |
+          set -e
+          shopt -s nullglob
+          packages=(target/*.tar)
+          test "${#packages[@]}" -gt 0
+          for package in "${packages[@]}"; do
+            tar -tf "$package" | grep -Eq '/SYSTEM$'
+            tar -tf "$package" | grep -Eq '/KERNEL$'
+            (cd "$(dirname "$package")" && sha256sum -c "$(basename "$package").sha256")
+          done
+
+      - name: Upload build logs and update package
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: phicomm-n1-build-${{ github.run_number }}
+          path: |
+            build.log
+            target/*.tar
+            target/*.tar.sha256
+          if-no-files-found: warn
+          retention-days: 30
