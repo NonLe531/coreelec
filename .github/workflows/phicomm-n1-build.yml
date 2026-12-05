@@ -70,7 +70,54 @@ jobs:
           packages=(target/*.tar)
           test "${#packages[@]}" -gt 0
           for package in "${packages[@]}"; do
-            tar -tf "$package" | grep -q '/target/SYSTEM'
+            tar -tf "$package" | grep -Eq '(^|/)target/SYSTEM
+            tar -tf "$package" | grep -Eq '(^|/)target/KERNEL
+            sha256sum -c "$package.sha256"
+          done
+
+      - name: Upload build logs and update package
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: phicomm-n1-build-${{ github.run_number }}
+          path: |
+            build.log
+            target/*.tar
+            target/*.tar.sha256
+          if-no-files-found: warn
+          retention-days: 30
+
+            tar -tf "$package" | grep -q '/target/KERNEL'
+            sha256sum -c "$package.sha256"
+          done
+
+      - name: Upload build logs and update package
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: phicomm-n1-build-${{ github.run_number }}
+          path: |
+            build.log
+            target/*.tar
+            target/*.tar.sha256
+          if-no-files-found: warn
+          retention-days: 30
+
+            sha256sum -c "$package.sha256"
+          done
+
+      - name: Upload build logs and update package
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: phicomm-n1-build-${{ github.run_number }}
+          path: |
+            build.log
+            target/*.tar
+            target/*.tar.sha256
+          if-no-files-found: warn
+          retention-days: 30
+
             tar -tf "$package" | grep -q '/target/KERNEL'
             sha256sum -c "$package.sha256"
           done
