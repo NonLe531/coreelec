@@ -10,6 +10,7 @@ on:
       - 'projects/Amlogic-ce/devices/Amlogic-ng/patches/linux/linux-21-fix-truehd-fifo-reset.patch'
       - 'packages/addons/addon-depends/jre-depends/apache-ant/package.mk'
       - 'packages/devel/configtools/package.mk'
+      - 'packages/devel/gmp/package.mk'
       - 'packages/security/nss/package.mk'
       - 'packages/sysutils/squashfs-tools/package.mk'
       - 'packages/tools/qemu/package.mk'
@@ -96,6 +97,8 @@ jobs:
           set -euxo pipefail
           git clone --depth 1 --branch n1-20.5 "https://github.com/${REPOSITORY}.git" /mnt/build/coreelec
           cd /mnt/build/coreelec
+          git checkout --detach "$GITHUB_SHA"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           git log -1 --oneline
           test -f projects/Amlogic-ce/devices/Amlogic-ng/options
           grep -q 'SUBDEVICES="Phicomm_N1"' projects/Amlogic-ce/devices/Amlogic-ng/options
