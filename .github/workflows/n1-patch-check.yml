@@ -12,6 +12,8 @@ on:
       - 'packages/devel/configtools/package.mk'
       - 'packages/security/nss/package.mk'
       - 'packages/sysutils/squashfs-tools/package.mk'
+      - 'packages/tools/qemu/package.mk'
+      - 'packages/tools/qemu/patches/qemu-01-fix-linux-6.2-file-clone-range.patch'
       - 'distributions/CoreELEC/options'
       - '.github/workflows/n1-patch-check.yml'
 
