@@ -5,7 +5,9 @@ PKG_NAME="u-boot-tools"
 PKG_VERSION="2016.03"
 PKG_SHA256="e49337262ecac44dbdeac140f2c6ebd1eba345e0162b0464172e7f05583ed7bb"
 PKG_SITE="https://www.denx.de/wiki/U-Boot"
-PKG_URL="ftp://ftp.denx.de/pub/u-boot/u-boot-$PKG_VERSION.tar.bz2"
+# The original Denx FTP and the old CoreELEC source mirror are unavailable.
+# Use the archived LibreELEC mirror of the identical upstream release tarball.
+PKG_URL="https://mirror.lakka.tv/u-boot-tools-$PKG_VERSION.tar.bz2"
 PKG_DEPENDS_HOST="gcc:host"
 PKG_DEPENDS_TARGET="toolchain u-boot-tools:host"
 PKG_LICENSE="GPL"
