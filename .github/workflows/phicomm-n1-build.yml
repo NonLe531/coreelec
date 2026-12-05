@@ -56,6 +56,29 @@ jobs:
           grep -q 'LINUX="amlogic-4.9"' projects/Amlogic-ce/devices/Amlogic-ng/options
           grep -q 'PKG_GIT_BRANCH="amlogic-4.9-20"' projects/Amlogic-ce/packages/linux/package.mk
 
+      - name: Check both kernel patches against the exact N1 kernel revision
+        shell: bash
+        run: |
+          set -euo pipefail
+          KERNEL_SHA="$(sed -n '/amlogic-4.9)/,/;;/s/.*PKG_VERSION="\([^"]*\)".*/\1/p' projects/Amlogic-ce/packages/linux/package.mk | head -n1)"
+          test -n "$KERNEL_SHA"
+          KERNEL_DIR="$RUNNER_TEMP/n1-kernel-check"
+          files=(
+            drivers/amlogic/media/vout/hdmitx/hdmi_tx_20/hdmi_tx_main.c
+            drivers/amlogic/media/vout/hdmitx/hdmi_tx_20/hw/enc_cfg_hw.c
+            drivers/amlogic/media/vout/hdmitx/hdmi_tx_20/hw/hdmi_tx_hw.c
+            drivers/amlogic/media/vout/hdmitx/hdmi_tx_20/hw/tvenc_conf.h
+            sound/soc/amlogic/meson/spdif_dai.c
+          )
+          for file in "${files[@]}"; do
+            mkdir -p "$KERNEL_DIR/$(dirname "$file")"
+            curl -fLsS --retry 3 "https://raw.githubusercontent.com/CoreELEC/linux-amlogic/$KERNEL_SHA/$file" -o "$KERNEL_DIR/$file"
+          done
+          git -C "$KERNEL_DIR" init -q
+          git -C "$KERNEL_DIR" apply --check "$GITHUB_WORKSPACE/projects/Amlogic-ce/devices/Amlogic-ng/patches/linux/linux-20-fix-hdr-video-mute.patch"
+          git -C "$KERNEL_DIR" apply --check "$GITHUB_WORKSPACE/projects/Amlogic-ce/devices/Amlogic-ng/patches/linux/linux-20-fix-truehd-fifo-reset.patch"
+          echo "Both patches apply cleanly to CoreELEC/linux-amlogic@$KERNEL_SHA"
+
       - name: Build N1 update package
         shell: bash
         run: |
