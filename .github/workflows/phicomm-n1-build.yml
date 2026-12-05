@@ -73,7 +73,7 @@ jobs:
           for package in "${packages[@]}"; do
             tar -tf "$package" | grep -Eq '/SYSTEM
             tar -tf "$package" | grep -Eq '/KERNEL
-            sha256sum -c "$package.sha256"
+            (cd "$(dirname "$package")" && sha256sum -c "$(basename "$package").sha256")
           done
 
       - name: Upload build logs and update package
