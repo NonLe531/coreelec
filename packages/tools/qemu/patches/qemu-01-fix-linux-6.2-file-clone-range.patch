@@ -6,7 +6,7 @@ struct file_clone_range through linux/fs.h (included by linux/btrfs.h).
 
 --- a/linux-user/syscall.c
 +++ b/linux-user/syscall.c
-@@ -112,30 +112,6 @@
+@@ -112,29 +112,5 @@
  #define FS_IOC32_GETVERSION            _IOR('v', 1, int)
  #define FS_IOC32_SETVERSION            _IOW('v', 2, int)
  
