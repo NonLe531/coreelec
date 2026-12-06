@@ -22,7 +22,11 @@ make_host() {
   local NSS_CC="${PKG_BUILD}/nss-host-cc"
   cat > "${NSS_CC}" <<EOF
 #!/bin/sh
-exec ${CC} -Wno-error=enum-int-mismatch -Wno-error=dangling-pointer "\$@"
+GCC_MAJOR="$(${CC} -dumpversion 2>/dev/null | cut -d. -f1)"
+if [ "${GCC_MAJOR:-0}" -ge 12 ]; then
+  exec ${CC} -Wno-error=enum-int-mismatch -Wno-error=dangling-pointer "\$@"
+fi
+exec ${CC} "\$@"
 EOF
   chmod +x "${NSS_CC}"
 
@@ -63,7 +67,11 @@ make_target() {
   local NSS_CC="${PKG_BUILD}/nss-target-cc"
   cat > "${NSS_CC}" <<EOF
 #!/bin/sh
-exec ${CC} -Wno-error=dangling-pointer "\$@"
+GCC_MAJOR="$(${CC} -dumpversion 2>/dev/null | cut -d. -f1)"
+if [ "${GCC_MAJOR:-0}" -ge 12 ]; then
+  exec ${CC} -Wno-error=dangling-pointer "\$@"
+fi
+exec ${CC} "\$@"
 EOF
   chmod +x "${NSS_CC}"
 
