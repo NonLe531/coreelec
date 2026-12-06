@@ -17,6 +17,15 @@ PKG_BUILD_FLAGS="-parallel"
 make_host() {
   cd ${PKG_BUILD}/nss
 
+  # NSS uses CC to derive compiler-specific make target names. Keep CC as a
+  # single executable path; put GCC compatibility flags in a wrapper instead.
+  local NSS_CC="${PKG_BUILD}/nss-host-cc"
+  cat > "${NSS_CC}" <<EOF
+#!/bin/sh
+exec ${CC} -Wno-error=enum-int-mismatch -Wno-error=dangling-pointer "\$@"
+EOF
+  chmod +x "${NSS_CC}"
+
   make clean || true
   rm -rf ${PKG_BUILD}/dist
 
@@ -27,7 +36,7 @@ make_host() {
      USE_SYSTEM_ZLIB=1 ZLIB_LIBS="-lz -L${TOOLCHAIN}/lib" \
      SKIP_SHLIBSIGN=1 \
      NSS_TESTS="dummy" \
-     CC="${CC} -Wno-error=enum-int-mismatch -Wno-error=dangling-pointer" LDFLAGS="${LDFLAGS} -L${TOOLCHAIN}/lib" \
+     CC="${NSS_CC}" LDFLAGS="${LDFLAGS} -L${TOOLCHAIN}/lib" \
      V=1
 }
 
@@ -50,6 +59,14 @@ make_target() {
   local TARGET_x86_64=""
   [ "${TARGET_ARCH}" != "x86_64" ] && TARGET_x86_64="NSS_DISABLE_AVX2=1"
 
+  # Do not append compiler flags to CC: NSS expands CC in make target names.
+  local NSS_CC="${PKG_BUILD}/nss-target-cc"
+  cat > "${NSS_CC}" <<EOF
+#!/bin/sh
+exec ${CC} -Wno-error=enum-int-mismatch -Wno-error=dangling-pointer "\$@"
+EOF
+  chmod +x "${NSS_CC}"
+
   make ${TARGET_x86_64} clean || true
   rm -rf ${PKG_BUILD}/dist
 
@@ -63,7 +80,7 @@ make_target() {
      NSS_TESTS="dummy" \
      NSINSTALL=${TOOLCHAIN}/bin/nsinstall \
      CPU_ARCH_TAG=${TARGET_ARCH} \
-     CC="${CC} -Wno-error=enum-int-mismatch -Wno-error=dangling-pointer" \
+     CC="${NSS_CC}" \
      LDFLAGS="${LDFLAGS} -L${SYSROOT_PREFIX}/usr/lib" \
      V=1
 }
