@@ -63,7 +63,7 @@ make_target() {
   local NSS_CC="${PKG_BUILD}/nss-target-cc"
   cat > "${NSS_CC}" <<EOF
 #!/bin/sh
-exec ${CC} -Wno-error=enum-int-mismatch -Wno-error=dangling-pointer "\$@"
+exec ${CC} -Wno-error=dangling-pointer "\$@"
 EOF
   chmod +x "${NSS_CC}"
 
