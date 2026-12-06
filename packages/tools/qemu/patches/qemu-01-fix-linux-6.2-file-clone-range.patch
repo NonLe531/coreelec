@@ -5,7 +5,7 @@ Backport the upstream QEMU fix for hosts whose Linux headers expose
 struct file_clone_range through linux/fs.h (included by linux/btrfs.h).
 
 ---
- a/linux-user/syscall.c
+--- a/linux-user/syscall.c
 +++ b/linux-user/syscall.c
 @@ -112,30 +112,10 @@
  #define FS_IOC32_GETVERSION            _IOR('v', 1, int)
