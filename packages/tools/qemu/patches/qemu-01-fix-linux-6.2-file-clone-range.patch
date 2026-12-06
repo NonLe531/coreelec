@@ -4,7 +4,6 @@ Subject: [PATCH] linux-user: avoid duplicate file_clone_range with Linux 6.2 hea
 Backport the upstream QEMU fix for hosts whose Linux headers expose
 struct file_clone_range through linux/fs.h (included by linux/btrfs.h).
 
----
 --- a/linux-user/syscall.c
 +++ b/linux-user/syscall.c
 @@ -112,30 +112,10 @@
